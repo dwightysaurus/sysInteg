@@ -4,7 +4,7 @@ For the testers (Cruz, Vallejos). Each test case checks one requirement from the
 
 ## Before testing
 1. Start Apache and MySQL in XAMPP.
-2. Reset the data. In phpMyAdmin, import `database/complete_setup.sql` again.
+2. Reset the data. In phpMyAdmin, import `database/registration_portal.sql` and `database/cashiering_system.sql` again.
 3. Open two browser windows:
    - **Window A** (normal) for the student or registrar: http://localhost/registration-portal/
    - **Window B** for the cashier: http://localhost/registration-portal/cashiering-system/

@@ -4,7 +4,7 @@ For Concon, Alipio and Serdon (with all members). Use one laptop connected to th
 
 ## 30 minutes before
 - Start Apache and MySQL in XAMPP.
-- Reset the data. In phpMyAdmin, import `database/complete_setup.sql` again.
+- Reset the data. In phpMyAdmin, import `database/registration_portal.sql` and `database/cashiering_system.sql` again.
 - Open three browser windows and arrange them side by side:
   - **Student**: http://localhost/registration-portal/ (normal window)
   - **Cashier**: http://localhost/registration-portal/cashiering-system/ (normal window)

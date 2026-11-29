@@ -17,7 +17,7 @@ set_exception_handler(function (Throwable $e) {
         header('Content-Type: text/html; charset=utf-8');
     }
     $msg = $e instanceof PDOException
-        ? '<strong>Cannot connect to the database.</strong><br>Start MySQL in XAMPP, import <code>database/complete_setup.sql</code> in phpMyAdmin, then refresh this page.'
+        ? '<strong>Cannot connect to the database.</strong><br>Start MySQL in XAMPP, import <code>database/registration_portal.sql</code> and <code>database/cashiering_system.sql</code> in phpMyAdmin, then refresh this page.'
         : '<strong>Something went wrong.</strong><br>Please refresh the page and try again.';
     echo '<!doctype html><meta charset="utf-8"><title>Error</title>'
        . '<div style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:16px 18px;'

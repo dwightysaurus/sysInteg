@@ -13,11 +13,12 @@ Stack: PHP 8 + MySQL (XAMPP), HTML/CSS/JavaScript, JSON REST API.
 
 1. Put this folder at `C:\xampp\htdocs\registration-portal`. If you cloned it from GitHub under a different name, rename the folder.
 2. In the XAMPP Control Panel, start **Apache** and **MySQL**.
-3. Open phpMyAdmin (http://localhost/phpmyadmin), go to **Import**, choose **`database/complete_setup.sql`**, and click **Import**.
-   This one file creates **both** databases (`registration_portal` and `cashiering_system`) with all tables and sample data.
-   Import it again any time you want to reset all data. Warning: this deletes all existing enrollments and payments.
+3. Open phpMyAdmin (http://localhost/phpmyadmin). Use **Import** twice, once for each database:
+   - `database/registration_portal.sql` creates the Registration Portal database (`registration_portal`)
+   - `database/cashiering_system.sql` creates the Cashiering System database (`cashiering_system`)
 
-   The two separate files (`database/registration_portal.sql` and `database/cashiering_system.sql`) are still there if you only need to reset one database.
+   Each file creates its own database with tables and sample data. Import both again any time you want to reset all data.
+   Warning: this deletes all existing enrollments, assessments and payments.
 4. Open the apps:
    - Registration Portal: http://localhost/registration-portal/
    - Cashiering System: http://localhost/registration-portal/cashiering-system/
@@ -56,9 +57,8 @@ If a cashier logs in on the Portal, they are sent to the Cashiering System.
 ```
 config.php, index.php, api/, lib/, student/, registrar/, partials/, assets/   Registration Portal
 database/
-  complete_setup.sql        BOTH databases in one file (use this)
-  registration_portal.sql   Registration Portal database only
-  cashiering_system.sql     Cashiering System database only
+  registration_portal.sql   Registration Portal database
+  cashiering_system.sql     Cashiering System database
 cashiering-system/
   config.php, index.php (cashier login), logout.php
   api/assessments.php       API called by the Portal
