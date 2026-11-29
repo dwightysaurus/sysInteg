@@ -246,10 +246,8 @@ document.addEventListener('DOMContentLoaded', () => {
           <h2>Payment status</h2>
           <p style="margin:0 0 14px"><span class="chip chip-pending">• Pending</span></p>
           <button class="btn btn-primary" id="retry">Retry</button>
-          ${enr.demo_mode ? '<button class="btn btn-outline" id="demo-online" style="margin-left:8px">Demo: Cashiering back online</button>' : ''}
         </div>`;
       document.getElementById('retry').addEventListener('click', retry);
-      if (enr.demo_mode) document.getElementById('demo-online').addEventListener('click', () => demo('online'));
       return;
     }
 
@@ -260,15 +258,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <p style="margin:0 0 10px"><span class="chip chip-pending">• Pending</span></p>
         <p style="margin:0 0 14px">Waiting for the cashier to record your payment of <strong>${peso(enr.payment.total)}</strong>.
           Pay at the Cashier's window and this page updates automatically.</p>
-        <p class="muted small" style="margin:0 0 14px">Reference ${esc(enr.reference_no)} · Assessment ${esc(enr.payment.assessment_no)}</p>
-        ${enr.demo_mode ? `<div class="row">
-          <button class="btn btn-warn" id="demo-pay">Demo: cashier recorded payment</button>
-          <button class="btn btn-outline" id="demo-offline">Demo: Cashiering unavailable</button></div>` : ''}
+        <p class="muted small" style="margin:0">Reference ${esc(enr.reference_no)} · Assessment ${esc(enr.payment.assessment_no)}</p>
       </div>`;
-    if (enr.demo_mode) {
-      document.getElementById('demo-pay').addEventListener('click', () => demo('pay'));
-      document.getElementById('demo-offline').addEventListener('click', () => demo('offline'));
-    }
   }
 
   async function retry(ev) {
@@ -285,17 +276,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  async function demo(action) {
-    try {
-      await Api.post('demo.php', { action });
-      state.enr = await Api.get('enrollment.php?refresh=1');
-      if (action === 'offline') toast('Mock Cashiering System is now offline.');
-      if (action === 'online') { state.enr = await Api.post('retry.php'); }
-      route();
-    } catch (e) {
-      showError(e);
-    }
-  }
 
   // Refresh the payment status automatically while waiting.
   function startPolling() {

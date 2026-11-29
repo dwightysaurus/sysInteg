@@ -1,62 +1,82 @@
-# Registration Portal: back-end (ITEC 116 Final Project)
+# University Online Student Registration Portal with an Integrated Cashiering System
 
-University Online Student Registration Portal with an Integrated Cashiering System.
-**This folder is the Registration Portal**: the database, the back-end for enrollment, courses and sections, and the student and registrar pages based on the Figma UI.
+ITEC 116 Final Project. The project has two separate web apps, and each has its own MySQL database. The two apps talk to each other only through a JSON REST API.
+
+| App | Folder | Who uses it | Database |
+|---|---|---|---|
+| **Registration Portal** | this folder | Students, registrars | `registration_portal` |
+| **Cashiering System** | `cashiering-system/` | Cashiers | `cashiering_system` |
+
 Stack: PHP 8 + MySQL (XAMPP), HTML/CSS/JavaScript, JSON REST API.
 
 ## Setup (XAMPP)
 
-1. Copy this folder to `C:\xampp\htdocs\registration-portal`.
-2. Start **Apache** and **MySQL** in the XAMPP Control Panel.
-3. Open phpMyAdmin (http://localhost/phpmyadmin), go to **Import**, and choose `database/registration_portal.sql`.
-   This creates the `registration_portal` database with sample data. Import it again any time to reset everything.
-4. Open http://localhost/registration-portal/
+1. Put this folder at `C:\xampp\htdocs\registration-portal`. If you cloned it from GitHub under a different name, rename the folder.
+2. In the XAMPP Control Panel, start **Apache** and **MySQL**.
+3. Open phpMyAdmin (http://localhost/phpmyadmin), go to **Import**, choose **`database/complete_setup.sql`**, and click **Import**.
+   This one file creates **both** databases (`registration_portal` and `cashiering_system`) with all tables and sample data.
+   Import it again any time you want to reset all data. Warning: this deletes all existing enrollments and payments.
 
-If your MySQL has a password or uses a different port, change `db` in `config.php`.
+   The two separate files (`database/registration_portal.sql` and `database/cashiering_system.sql`) are still there if you only need to reset one database.
+4. Open the apps:
+   - Registration Portal: http://localhost/registration-portal/
+   - Cashiering System: http://localhost/registration-portal/cashiering-system/
+
+If MySQL has a password, set `db.pass` in **both** `config.php` files. The system works even if the PHP **curl** extension is off. If Apache uses a port other than 80 (for example 8080), add `:8080` after `localhost` in the URLs in both `config.php` files.
 
 ### Test accounts
-| Role | Email | Password |
-|---|---|---|
-| Student | student@ecd.edu.ph | student123 |
-| Student | juan@ecd.edu.ph | student123 |
-| Registrar | registrar@ecd.edu.ph | registrar123 |
-| Cashier | cashier@ecd.edu.ph | cashier123 (goes to the Cashiering System) |
+| Role | Where | Email | Password |
+|---|---|---|---|
+| Student | Portal | student@ecd.edu.ph | student123 |
+| Student | Portal | juan@ecd.edu.ph | student123 |
+| Registrar | Portal | registrar@ecd.edu.ph | registrar123 |
+| Cashier | Cashiering System | cashier@ecd.edu.ph | cashier123 |
+
+If a cashier logs in on the Portal, they are sent to the Cashiering System.
+
+## Features
+
+**Registration Portal**
+- Login with role-based access: students and registrars each see only their own pages.
+- Student: 4-step enrollment (select subjects, review, fee assessment, payment status). The status updates on its own every 5 seconds.
+- Blocks more than 21 units, duplicate sections and full sections. The unit limit comes from the `settings` table.
+- Submitting saves the enrollment first and then sends it to Cashiering. If Cashiering is down, the student sees Pending with Retry.
+- Printable enrollment summary after payment.
+- Registrar: monitor enrollments, retry failed syncs, manage sections (capacity, open/close, add) and courses.
+
+**Cashiering System**
+- Cashier login. Students and registrars have no account here.
+- Fee assessments list with Unpaid/Paid filters, search, and today's totals.
+- Record a payment (Cash, GCash or Card). The system computes change, issues an OR number, and updates the Portal right away.
+- Zero, negative and short amounts are rejected, and so is paying twice. The database also has a `CHECK (amount_paid > 0)` rule.
+- Printable official receipt.
+- Settings: fee rules, an API on/off switch to simulate an outage, and recent activity.
 
 ## Folder structure
 ```
-config.php                 settings (database, Cashiering URL and API key, demo mode)
-database/registration_portal.sql   tables + sample data
-lib/                       back-end logic
-  enrollment.php           enrollment rules: 21-unit limit, duplicates, slots, submit
-  cashiering.php           connection to the Cashiering System (send, poll, retry)
-  auth.php                 login and role checks
-api/                       JSON endpoints (see API.md)
-index.php                  login page (all roles)
-student/                   dashboard, 4-step enrollment, printable summary
-registrar/                 enrollments, sections, courses
-mock-cashiering/           MOCK Cashiering System for testing only
+config.php, index.php, api/, lib/, student/, registrar/, partials/, assets/   Registration Portal
+database/
+  complete_setup.sql        BOTH databases in one file (use this)
+  registration_portal.sql   Registration Portal database only
+  cashiering_system.sql     Cashiering System database only
+cashiering-system/
+  config.php, index.php (cashier login), logout.php
+  api/assessments.php       API called by the Portal
+  cashier/                  assessments list, payment, receipt, settings
+  lib/assessments.php       fee and payment rules
+API.md        API between the two systems, plus the Portal's own API
+TESTING.md    test cases for the 5 requirements
+DEMO.md       script for the live demonstration
 ```
 
-## Connecting the real Cashiering System
-`API.md` has the contract. While the real system isn't ready, the portal uses `mock-cashiering/`, which follows the same contract.
-To switch over, change `cashiering.base_url` (and `api_key`) in `config.php` to the real system's URL, for example `http://localhost/cashiering/api`.
-The real system needs to:
-- have `POST assessments.php` and `GET assessments.php?enrollment_ref=…`
-- call `api/cashiering-callback.php` after recording a payment
+## How the two systems connect
+1. A student submits an enrollment. The Portal sends `POST cashiering-system/api/assessments.php`, and Cashiering returns the itemized fees.
+2. The cashier records the payment. Cashiering calls `POST api/cashiering-callback.php` on the Portal, and the student sees Paid with the OR number.
+3. If step 2's call fails, the Portal still picks up the payment by checking `GET assessments.php?enrollment_ref=…` every 5 seconds.
 
-## How to check each requirement
-| # | Requirement | Steps |
-|---|---|---|
-| 1 | Block more than 21 units and duplicate sections | Log in as student → Start enrollment. Add 7 subjects (21 units), then click **Add** on another one: **"Maximum of 21 units"** appears. Click **Added** on a subject you already added: **"This section is already added."** appears. In phpMyAdmin, `enrollment_subjects` has no extra row. |
-| 2 | Submit sends the enrollment to Cashiering and returns an itemized assessment | Continue to review → Submit enrollment → Submit. Fee assessment shows tuition, laboratory and miscellaneous fees. The same items and total appear in the mock cashier page (http://localhost/registration-portal/mock-cashiering/) and in the registrar page. |
-| 3 | Cashier records payment: Pending becomes Paid with an OR number | Open the mock cashier page and click **Record**. The student's Payment status page changes to **You're enrolled!** with the OR number within about 5 seconds. Entering `0` or `-100` as the amount is rejected. |
-| 4 | Cashiering down: the enrollment is still saved and shows Pending + Retry | On the mock cashier page, click **Simulate outage**. Then submit an enrollment as `juan@ecd.edu.ph`. You see **"Your enrollment is saved…"** with a Pending badge and **Retry**, and the record is in `enrollments` with `sync_status = failed`. Click **Bring back online**, then **Retry**: the fee assessment appears. |
-| 5 | Each role sees only its own screens | Each account redirects to its own page. While logged in as a student, open `/registration-portal/registrar/index.php`: **Access denied (403)**. The API also answers `403` for another role's endpoints. |
-
-**Demo mode** (`demo_mode` in `config.php`) shows the Figma buttons "Demo: cashier recorded payment" and "Demo: Cashiering unavailable" on the Payment status screen. Set it to `false` for the final version.
+Both directions use the header `X-API-Key`. Its value must be the same in both `config.php` files. Full details are in `API.md`.
 
 ## Notes
-- Passwords are hashed with `password_hash` (bcrypt). All queries use prepared statements.
-- Submitting is a database transaction: it takes the section slots and locks the enrollment **before** contacting Cashiering, so nothing is lost if Cashiering is down.
-- The maximum units come from the `settings` table (`max_units`), not a hard-coded 21.
-- The fee amounts (₱150 per unit, ₱1,200 lab fee, ₱1,850 miscellaneous) live in the **mock** only, because fees belong to the Cashiering System.
+- Sample data only; payments are simulated.
+- Passwords are hashed with bcrypt. All queries use prepared statements. Cashier forms have CSRF protection.
+- Fee rules live in the Cashiering System (Settings screen), not in the Portal.

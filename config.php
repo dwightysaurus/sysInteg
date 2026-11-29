@@ -20,18 +20,15 @@ $config = [
     ],
 
     // Connection to the University Cashiering System (see API.md).
-    // While Ramirez's system is not ready, point this to the bundled mock.
+    // If you move cashiering-system to its own folder or server, change these URLs.
     'cashiering' => [
-        'base_url' => 'http://localhost/registration-portal/mock-cashiering/api',
+        'base_url' => 'http://localhost/registration-portal/cashiering-system/api',
         'api_key'  => 'itec116-shared-secret',   // must match the Cashiering System
         'timeout'  => 5,                         // seconds before we treat it as "down"
     ],
 
     // Where users with the "cashier" role are sent after logging in.
-    'cashier_app_url' => 'http://localhost/registration-portal/mock-cashiering/',
-
-    // Shows the "Demo:" buttons on the Payment status screen (for the live demo).
-    'demo_mode' => true,
+    'cashier_app_url' => 'http://localhost/registration-portal/cashiering-system/',
 ];
 
 $local = __DIR__ . '/config.local.php';

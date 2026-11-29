@@ -11,6 +11,5 @@ api(function () {
     $synced = sync_enrollment($id);
     $view = student_enrollment_view($user);
     $view['cashiering_reachable'] = $synced;
-    $view['demo_mode'] = (bool)config('demo_mode');
     ok($view);
 });

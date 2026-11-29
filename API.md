@@ -2,7 +2,7 @@
 
 Two parts:
 
-1. **Registration Portal ⇄ Cashiering System contract**. Ramirez's Cashiering System must follow this. The mock in `mock-cashiering/` already does, so use it as a working example.
+1. **Registration Portal ⇄ Cashiering System contract**, used by the two systems to talk to each other. `cashiering-system/api/assessments.php` implements the Cashiering side.
 2. **Registration Portal API**, used by the student and registrar pages.
 
 All bodies are JSON. Every reply has this shape:
@@ -48,8 +48,11 @@ Reply (`200` or `201`):
   "ok": true,
   "data": {
     "assessment": {
-      "assessment_no": "AS-7001",
+      "assessment_no": "AS-2026-000001",
       "enrollment_ref": "EN-2026-000001",
+      "student_no": "2022-10100",
+      "term": "1st Sem 2026-2027",
+      "total_units": 15,
       "items": [
         { "label": "Tuition (₱150 × 15 units)", "amount": 2250.00 },
         { "label": "Laboratory fee",             "amount": 1200.00 },
@@ -68,6 +71,7 @@ Reply (`200` or `201`):
 Rules the portal checks:
 - `assessment_no`, `items` (at least one) and `total` are required.
 - `total` must equal the sum of `items[].amount`. This is how both systems show the same total (Requirement 2).
+- The Cashiering System answers `401` for a wrong API key, `422` for a missing `enrollment_ref`, `student.student_no` or `subjects`, and `503` while its API is switched off on the Settings screen.
 - The portal treats any of these as "Cashiering is down" and keeps the enrollment as **Pending + Retry** (Requirement 4): no answer within `cashiering.timeout` seconds, a `5xx` status, or `"ok": false`.
 
 ### 1b. Portal → Cashiering: get payment status
@@ -76,7 +80,7 @@ Rules the portal checks:
 
 The reply uses the same `assessment` object. When the cashier has recorded the payment, it looks like this:
 ```json
-{ "status": "paid", "or_number": "OR-2026-004217", "amount_paid": 5300.00, "paid_at": "2026-11-25 10:15:00" }
+{ "status": "paid", "or_number": "OR-2026-000001", "amount_paid": 5300.00, "paid_at": "2026-11-25 10:15:00" }
 ```
 The portal polls this every 5 seconds while the student is on the Payment status screen.
 
@@ -89,9 +93,9 @@ Call this right after the cashier records a payment, so the student's page updat
 ```json
 {
   "enrollment_ref": "EN-2026-000001",
-  "assessment_no": "AS-7001",
+  "assessment_no": "AS-2026-000001",
   "status": "paid",
-  "or_number": "OR-2026-004217",
+  "or_number": "OR-2026-000001",
   "amount_paid": 5300.00,
   "paid_at": "2026-11-25 10:15:00"
 }
@@ -126,7 +130,6 @@ The portal uses a session cookie for login. A request without a login gets `401`
 | POST | `submit.php` | | Saves the enrollment, then sends it to Cashiering. `stage` = `assessed` or `pending_sync` |
 | GET | `enrollment.php[?refresh=1]` | | `refresh=1` also asks Cashiering for the payment status |
 | POST | `retry.php` | | Re-sends a Pending enrollment, or re-checks the payment status |
-| POST | `demo.php` | `{action: pay\|offline\|online}` | Only when `demo_mode` is on. Talks to the mock |
 
 Enrollment object (short version):
 ```json
@@ -137,7 +140,7 @@ Enrollment object (short version):
   "total_units": 15, "max_units": 21,
   "subjects": [{ "section_id": 1, "code": "ITEC 101", "title": "...", "units": 3, "schedule": "...", "section_code": "BSIT 3-1" }],
   "sync": { "status": "not_sent | synced | failed", "attempts": 1, "error": null },
-  "payment": { "status": "pending | paid", "assessment_no": "AS-7001", "items": [], "total": 5300, "or_number": null }
+  "payment": { "status": "pending | paid", "assessment_no": "AS-2026-000001", "items": [], "total": 5300, "or_number": null }
 }
 ```
 

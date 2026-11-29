@@ -9,6 +9,22 @@ date_default_timezone_set('Asia/Manila');
 
 $GLOBALS['config'] = require __DIR__ . '/../config.php';
 
+// Friendly page instead of a raw "Fatal error" (API endpoints answer JSON on their own).
+set_exception_handler(function (Throwable $e) {
+    error_log('[app] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=utf-8');
+    }
+    $msg = $e instanceof PDOException
+        ? '<strong>Cannot connect to the database.</strong><br>Start MySQL in XAMPP, import <code>database/complete_setup.sql</code> in phpMyAdmin, then refresh this page.'
+        : '<strong>Something went wrong.</strong><br>Please refresh the page and try again.';
+    echo '<!doctype html><meta charset="utf-8"><title>Error</title>'
+       . '<div style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:16px 18px;'
+       . 'border:1px solid #f3b9b3;background:#fde4e1;color:#b3261e;border-radius:8px;line-height:1.5">'
+       . $msg . '</div>';
+});
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_name('ECD_PORTAL');
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);

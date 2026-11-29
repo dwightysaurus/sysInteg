@@ -1,6 +1,6 @@
 <?php
 /**
- * Client for the University Cashiering System (JSON REST API).
+ * Client for the University Cashiering System (JSON REST API, see cashiering-system/).
  * The full contract is in API.md — share it with the Cashiering back-end.
  *
  *   POST {base}/assessments.php                    send a submitted enrollment, get the fee assessment
