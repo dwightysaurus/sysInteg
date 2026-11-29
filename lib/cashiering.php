@@ -11,6 +11,9 @@
 
 class CashieringUnavailable extends Exception {}
 
+/** The Cashiering System is up but has no assessment for this enrollment (e.g. its database was reset). */
+class CashieringNotFound extends CashieringUnavailable {}
+
 /**
  * Send a request to the Cashiering System. Returns the "data" part of the reply.
  * Throws CashieringUnavailable if it is down, times out, or answers with an error.
@@ -64,6 +67,9 @@ function cashiering_request(string $method, string $path, ?array $body = null): 
     }
     if (empty($json['ok'])) {
         $msg = $json['error']['message'] ?? "HTTP {$status}";
+        if ($status === 404 && ($json['error']['code'] ?? '') === 'NOT_FOUND') {
+            throw new CashieringNotFound($msg);
+        }
         throw new CashieringUnavailable('Cashiering System rejected the request: ' . $msg);
     }
     return $json['data'] ?? [];
@@ -225,6 +231,11 @@ function refresh_from_cashiering(int $enrollmentId): bool
             apply_payment($enrollmentId, $a);
         }
         return true;
+    } catch (CashieringNotFound $e) {
+        // Cashiering is up but lost this enrollment (for example, its database
+        // was re-imported). Send it again; the same enrollment_ref is safe to resend.
+        audit('Re-sent missing assessment', $enr['reference_no'], ['id' => null, 'role' => 'system']);
+        return sync_enrollment($enrollmentId);
     } catch (CashieringUnavailable $e) {
         return false;
     }

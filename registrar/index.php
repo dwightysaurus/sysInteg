@@ -133,14 +133,17 @@ document.addEventListener('DOMContentLoaded', () => {
           <td>${syncChip(r.sync_status)}</td>
           <td>${payChip(r)}${r.or_number ? `<div class="muted small">${esc(r.or_number)}</div>` : ''}</td>
           <td class="num">${r.total_amount === null ? '—' : peso(r.total_amount)}</td>
-          <td>${r.sync_status !== 'synced' ? `<button class="btn btn-outline btn-sm" data-retry="${r.id}">Retry</button>` : ''}</td>
+          <td>${r.sync_status !== 'synced'
+              ? `<button class="btn btn-outline btn-sm" data-retry="${r.id}">Retry</button>`
+              : (r.payment_status !== 'paid' ? `<button class="btn btn-outline btn-sm" data-retry="${r.id}">Check status</button>` : '')}</td>
         </tr>`).join('') || '<tr><td colspan="8" class="muted">No submitted enrollments yet.</td></tr>';
 
       document.querySelectorAll('[data-retry]').forEach((b) => b.addEventListener('click', async () => {
         b.disabled = true;
         try {
           const r = await Api.post('registrar/enrollments.php', { id: +b.dataset.retry });
-          toast(r.sync.status === 'synced' ? 'Sent to the Cashiering System.' : 'Cashiering System is still unavailable.');
+          toast(r.payment.status === 'paid' ? 'Paid · ' + r.payment.or_number
+            : r.sync.status === 'synced' ? 'Up to date with the Cashiering System.' : 'Cashiering System is still unavailable.');
           loadEnrollments();
         } catch (e) { showError(e); b.disabled = false; }
       }));

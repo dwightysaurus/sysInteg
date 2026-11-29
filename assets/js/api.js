@@ -17,6 +17,10 @@ const Api = (() => {
     if (res.status === 401 && json?.error?.code === 'UNAUTHENTICATED') {
       window.location.href = window.APP_ROOT + 'index.php';
     }
+    if (res.status === 403 && json?.error?.code === 'FORBIDDEN') {
+      // Another account logged in on another tab of this browser.
+      throw { code: 'FORBIDDEN', message: 'You are now logged in with a different account (maybe in another tab). Refresh this page, or use an incognito window to test two accounts at once.' };
+    }
     if (!json.ok) throw json.error || { code: 'ERROR', message: 'Request failed.' };
     return json.data;
   }
