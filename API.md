@@ -116,7 +116,7 @@ The portal uses a session cookie for login. A request without a login gets `401`
 ### Auth
 | Method | Endpoint | Body | Notes |
 |---|---|---|---|
-| POST | `login.php` | `{email, password}` | Returns `{user, redirect}`. Wrong login → `401 INVALID_CREDENTIALS` |
+| POST | `login.php` | `{email, password}` | Returns `{user, redirect}`. Errors include `field` (`email` or `password`): `EMAIL_REQUIRED`, `EMAIL_INVALID`, `PASSWORD_REQUIRED` (422), `EMAIL_NOT_FOUND`, `WRONG_PASSWORD` (401), `ACCOUNT_DISABLED` (403) |
 | POST/GET | `logout.php` | | |
 | GET | `me.php` | | Logged-in user and current term |
 

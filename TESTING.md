@@ -58,8 +58,8 @@ For the testers (Cruz, Vallejos). Each test case checks one requirement from the
 | | |
 |---|---|
 | **Accounts** | one per role |
-| **Steps** | 1. Log in to the Portal as the student. Check where you land.<br>2. While logged in as the student, open http://localhost/registration-portal/registrar/index.php<br>3. While logged in as the student, open http://localhost/registration-portal/cashiering-system/cashier/index.php<br>4. Log out. Log in to the Portal as the registrar, then open http://localhost/registration-portal/student/dashboard.php<br>5. Log out. Log in to the Portal as the cashier (cashier@ecd.edu.ph / cashier123). |
-| **Expected result** | Step 1: Student dashboard.<br>Step 2: **Access denied**: "This page is for registrar accounts only."<br>Step 3: Cashier login page with "Please log in with a cashier account."<br>Step 4: Registrar lands on the Registrar page. The student page shows **Access denied**.<br>Step 5: Sent to the Cashiering System. |
+| **Steps** | 0a. Log in with `nobody@ecd.edu.ph` / `student123`.<br>0b. Log in with `student@ecd.edu.ph` / `wrongpass`.<br>1. Log in to the Portal as the student. Check where you land.<br>2. While logged in as the student, open http://localhost/registration-portal/registrar/index.php<br>3. While logged in as the student, open http://localhost/registration-portal/cashiering-system/cashier/index.php<br>4. Log out. Log in to the Portal as the registrar, then open http://localhost/registration-portal/student/dashboard.php<br>5. Log out. Log in to the Portal as the cashier (cashier@ecd.edu.ph / cashier123). |
+| **Expected result** | Step 0a: only the Email field turns red: "⚠ No account found with this email."<br>Step 0b: only the Password field turns red: "⚠ Incorrect password. Please try again."<br>Step 1: Student dashboard.<br>Step 2: **Access denied**: "This page is for registrar accounts only."<br>Step 3: Cashier login page with "Please log in with a cashier account."<br>Step 4: Registrar lands on the Registrar page. The student page shows **Access denied**.<br>Step 5: Sent to the Cashiering System. |
 | **Actual result** | |
 | **Pass / Fail** | |
 

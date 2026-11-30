@@ -20,11 +20,12 @@ require __DIR__ . '/partials/header.php';
     <div class="field">
       <label for="email">Email</label>
       <input class="input" id="email" name="email" type="email" placeholder="student@ecd.edu.ph" autocomplete="username" required>
+      <div class="field-error hidden" id="email-error"></div>
     </div>
     <div class="field">
       <label for="password">Password</label>
       <input class="input" id="password" name="password" type="password" placeholder="password" autocomplete="current-password" required>
-      <div class="field-error hidden" id="login-error"></div>
+      <div class="field-error hidden" id="password-error"></div>
     </div>
     <button class="btn btn-primary btn-block" style="background:var(--login-btn);border-color:var(--login-btn);margin-top:6px" type="submit" id="login-btn">Log in</button>
   </form>
@@ -32,21 +33,33 @@ require __DIR__ . '/partials/header.php';
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('login-form');
-  const err = document.getElementById('login-error');
-  const inputs = form.querySelectorAll('.input');
+  const fields = ['email', 'password'];
+
+  function clearError(name) {
+    form[name].classList.remove('invalid');
+    document.getElementById(name + '-error').classList.add('hidden');
+  }
+  // Show the message under the field that is wrong, and highlight only that field.
+  function showError(name, message) {
+    form[name].classList.add('invalid');
+    const el = document.getElementById(name + '-error');
+    el.textContent = '⚠ ' + message;
+    el.classList.remove('hidden');
+    form[name].focus();
+  }
+  fields.forEach((f) => form[f].addEventListener('input', () => clearError(f)));
+
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    err.classList.add('hidden');
-    inputs.forEach((i) => i.classList.remove('invalid'));
+    fields.forEach(clearError);
     const btn = document.getElementById('login-btn');
     btn.disabled = true;
     try {
       const data = await Api.post('login.php', { email: form.email.value, password: form.password.value });
       window.location.href = data.redirect;
     } catch (e) {
-      err.textContent = '⚠ ' + e.message;
-      err.classList.remove('hidden');
-      inputs.forEach((i) => i.classList.add('invalid'));
+      showError(fields.includes(e.field) ? e.field : 'password', e.message);
+      if (e.code === 'WRONG_PASSWORD') form.password.select();
       btn.disabled = false;
     }
   });

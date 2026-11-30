@@ -7,14 +7,35 @@ function current_user(): ?array
     return $_SESSION['cashier'] ?? null;
 }
 
-function attempt_login(string $email, string $password): ?array
+/**
+ * Check the login form and log the cashier in.
+ * Throws ApiError naming the wrong field ("email" or "password") with a specific message.
+ */
+function attempt_login(string $email, string $password): array
 {
+    $email = strtolower(trim($email));
+    if ($email === '') {
+        throw new ApiError('EMAIL_REQUIRED', 'Enter your email.', 422, 'email');
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new ApiError('EMAIL_INVALID', 'Enter a valid email address (e.g. cashier@ecd.edu.ph).', 422, 'email');
+    }
+    if ($password === '') {
+        throw new ApiError('PASSWORD_REQUIRED', 'Enter your password.', 422, 'password');
+    }
+
     $user = db_one(
         'SELECT id, email, password_hash, first_name, last_name, role, is_active FROM users WHERE email = ?',
-        [strtolower(trim($email))]
+        [$email]
     );
-    if (!$user || !$user['is_active'] || $user['role'] !== 'cashier' || !password_verify($password, $user['password_hash'])) {
-        return null;
+    if (!$user || $user['role'] !== 'cashier') {
+        throw new ApiError('EMAIL_NOT_FOUND', 'No cashier account found with this email.', 401, 'email');
+    }
+    if (!$user['is_active']) {
+        throw new ApiError('ACCOUNT_DISABLED', 'This account is disabled. Please contact the administrator.', 403, 'email');
+    }
+    if (!password_verify($password, $user['password_hash'])) {
+        throw new ApiError('WRONG_PASSWORD', 'Incorrect password. Please try again.', 401, 'password');
     }
     unset($user['password_hash'], $user['is_active']);
     session_regenerate_id(true);

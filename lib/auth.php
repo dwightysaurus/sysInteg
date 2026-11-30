@@ -8,18 +8,39 @@ function current_user(): ?array
     return $_SESSION['user'] ?? null;
 }
 
-function attempt_login(string $email, string $password): ?array
+/**
+ * Check the login form and log the user in.
+ * Throws ApiError naming the wrong field ("email" or "password") with a specific message.
+ */
+function attempt_login(string $email, string $password): array
 {
+    $email = strtolower(trim($email));
+    if ($email === '') {
+        throw new ApiError('EMAIL_REQUIRED', 'Enter your email.', 422, 'email');
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        throw new ApiError('EMAIL_INVALID', 'Enter a valid email address (e.g. student@ecd.edu.ph).', 422, 'email');
+    }
+    if ($password === '') {
+        throw new ApiError('PASSWORD_REQUIRED', 'Enter your password.', 422, 'password');
+    }
+
     $user = db_one(
         'SELECT u.id, u.email, u.password_hash, u.first_name, u.last_name, u.role, u.is_active,
                 s.student_no, s.program, s.year_level
            FROM users u
            LEFT JOIN students s ON s.user_id = u.id
           WHERE u.email = ?',
-        [strtolower(trim($email))]
+        [$email]
     );
-    if (!$user || !$user['is_active'] || !password_verify($password, $user['password_hash'])) {
-        return null;
+    if (!$user) {
+        throw new ApiError('EMAIL_NOT_FOUND', 'No account found with this email.', 401, 'email');
+    }
+    if (!$user['is_active']) {
+        throw new ApiError('ACCOUNT_DISABLED', 'This account is disabled. Please contact the Registrar.', 403, 'email');
+    }
+    if (!password_verify($password, $user['password_hash'])) {
+        throw new ApiError('WRONG_PASSWORD', 'Incorrect password. Please try again.', 401, 'password');
     }
     unset($user['password_hash'], $user['is_active']);
 

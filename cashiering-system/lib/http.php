@@ -11,12 +11,14 @@ class ApiError extends Exception
 {
     public string $errorCode;
     public int $status;
+    public ?string $field;   // form field to highlight, e.g. "email" or "password"
 
-    public function __construct(string $errorCode, string $message, int $status = 400)
+    public function __construct(string $errorCode, string $message, int $status = 400, ?string $field = null)
     {
         parent::__construct($message);
         $this->errorCode = $errorCode;
         $this->status = $status;
+        $this->field = $field;
     }
 }
 
@@ -34,9 +36,13 @@ function ok($data = null, int $status = 200): void
     json_response(['ok' => true, 'data' => $data], $status);
 }
 
-function fail(string $code, string $message, int $status = 400): void
+function fail(string $code, string $message, int $status = 400, ?string $field = null): void
 {
-    json_response(['ok' => false, 'error' => ['code' => $code, 'message' => $message]], $status);
+    $error = ['code' => $code, 'message' => $message];
+    if ($field !== null) {
+        $error['field'] = $field;
+    }
+    json_response(['ok' => false, 'error' => $error], $status);
 }
 
 /** Read the JSON request body (falls back to form fields). */
@@ -68,7 +74,7 @@ function api(callable $handler): void
     try {
         $handler();
     } catch (ApiError $e) {
-        fail($e->errorCode, $e->getMessage(), $e->status);
+        fail($e->errorCode, $e->getMessage(), $e->status, $e->field);
     } catch (Throwable $e) {
         error_log('[portal] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
         fail('SERVER_ERROR', 'Something went wrong on the server. Please try again.', 500);
